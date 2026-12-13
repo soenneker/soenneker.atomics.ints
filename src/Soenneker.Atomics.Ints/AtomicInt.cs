@@ -2,7 +2,6 @@ using Soenneker.Atomics.ValueInts;
 using System;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Threading;
 
 namespace Soenneker.Atomics.Ints;
 
@@ -214,21 +213,8 @@ public sealed class AtomicInt
     /// <param name="state">State passed to each invocation.</param>
     /// <param name="update">A callback that may run multiple times when another writer wins a race.</param>
     /// <returns>The successfully published value.</returns>
-    public int Update<TState>(TState state, Func<int, TState, int> update)
-    {
-        ArgumentNullException.ThrowIfNull(update);
-        var spin = new SpinWait();
-        while (true)
-        {
-            int original = _value.Read();
-            int next = update(original, state);
-            int prior = _value.CompareExchange(next, original);
-            if (prior == original)
-                return next;
-
-            spin.SpinOnce();
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int Update<TState>(TState state, Func<int, TState, int> update) => _value.Update(state, update);
 
     /// <summary>
     /// Returns a string representation of the current value.
